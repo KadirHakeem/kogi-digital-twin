@@ -4,6 +4,8 @@
 
 Kogi borders 9 states plus the FCT and sits on the Niger–Benue confluence. This repository builds an open, data-driven model of the state — what's **above** the ground, **on** it and **below** it — so that anyone deciding where to invest (solar farms, warehouses, trailer stops, rail and bus hubs, farms, tourism) can see the evidence first.
 
+![Kogi map: solar resource by LGA, with LGA headquarters and the Niger–Benue confluence](docs/map.png)
+
 ## The three layers
 
 | Layer | What it maps | Sources |

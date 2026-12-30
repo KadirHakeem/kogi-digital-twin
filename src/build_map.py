@@ -61,8 +61,18 @@ def main() -> None:
     if energy is not None:
         lgas = lgas.merge(energy, on="lga", how="left")
 
-    m = folium.Map(location=KOGI_CENTRE, zoom_start=8, tiles="cartodbpositron")
-    folium.TileLayer("OpenStreetMap", name="Street map").add_to(m)
+    # Esri basemaps: they work whether the map is opened from disk, a local server or
+    # GitHub Pages. (OpenStreetMap's and CARTO's free tiles refuse maps opened from disk.)
+    m = folium.Map(location=KOGI_CENTRE, zoom_start=8, tiles=None)
+    esri = "https://server.arcgisonline.com/ArcGIS/rest/services/{}/MapServer/tile/{{z}}/{{y}}/{{x}}"
+    folium.TileLayer(esri.format("Canvas/World_Light_Gray_Base"), name="Light map",
+                     attr="Tiles &copy; Esri, HERE, Garmin, OpenStreetMap contributors").add_to(m)
+    folium.TileLayer(esri.format("World_Imagery"), name="Satellite",
+                     attr="Tiles &copy; Esri, Maxar, Earthstar Geographics").add_to(m)
+    folium.TileLayer(esri.format("World_Street_Map"), name="Street map",
+                     attr="Tiles &copy; Esri, HERE, Garmin, OpenStreetMap contributors").add_to(m)
+    # Keep the LGA dots above the coloured layers, even after toggling them.
+    folium.map.CustomPane("dots", z_index=650).add_to(m)
 
     boundary_file = PROCESSED / "kogi_lgas.geojson"
     if boundary_file.exists():
@@ -84,6 +94,7 @@ def main() -> None:
             fill=True,
             fill_opacity=0.9,
             tooltip=row.lga,
+            pane="dots",
             popup=folium.Popup(popup_html(row, forecast), max_width=320),
         ).add_to(markers)
     markers.add_to(m)
