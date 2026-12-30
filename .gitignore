@@ -1,0 +1,35 @@
+# --- Secrets and credentials: never commit ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+credentials*.json
+service-account*.json
+token*.json
+
+# --- Your machine and environment ---
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.code-workspace
+.claude/
+CLAUDE.local.md
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Generated data and outputs (anyone can rebuild with run_all.py) ---
+data/raw/
+data/processed/
+outputs/*
+!outputs/.gitkeep
