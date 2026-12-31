@@ -131,7 +131,10 @@ def main() -> None:
         lons = [p[0] for f in boundaries["features"] for poly in
                 (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon"
                  else [f["geometry"]["coordinates"]]) for p in poly[0]]
-        m.fit_bounds([[min(lats), min(lons)], [max(lats), max(lons)]])
+        bounds = [[min(lats), min(lons)], [max(lats), max(lons)]]
+        m.fit_bounds(bounds)
+    else:
+        bounds = [[6.6, 5.3], [8.8, 7.9]]
     m.get_root().header.add_child(folium.Element("""
 <style>
 .lga-label { background: rgba(255,255,255,0.88); border: 0; box-shadow: 0 1px 2px rgba(0,0,0,.25);
@@ -142,16 +145,52 @@ def main() -> None:
               background: rgba(255,255,255,0.94); padding: 10px 12px; border-radius: 6px;
               box-shadow: 0 1px 4px rgba(0,0,0,.3); font: 13px/1.35 system-ui, sans-serif; }
 .title-card b { font-size: 15px; }
+.title-card summary { cursor: pointer; font-weight: 700; font-size: 15px; list-style: none; }
+.title-card summary::-webkit-details-marker { display: none; }
+.title-card summary::after { content: " \24D8"; font-weight: 400; color: #555; }
+.title-card details[open] summary::after { content: ""; }
+.title-card details[open] summary { margin-bottom: 4px; }
+
+/* Phones: keep the map visible. Laptop view is unchanged. */
+@media (max-width: 700px) {
+  .title-card { left: 8px; right: 8px; bottom: 18px; max-width: none; padding: 7px 10px; font-size: 12px; }
+  .title-card summary { font-size: 14px; }
+  .legend { transform: scale(0.62); transform-origin: top right; margin-top: 8px !important; }
+  .lga-label { font-size: 10px; padding: 0 4px; }
+  .lga-val { display: none; }
+  .leaflet-control-attribution { font-size: 8px; max-width: 70vw; white-space: nowrap;
+                                 overflow: hidden; text-overflow: ellipsis; }
+  .leaflet-control-layers-expanded { font-size: 12px; padding: 4px 6px; }
+}
 </style>"""))
     m.get_root().html.add_child(folium.Element("""
-<div class="title-card"><b>Kogi Digital Twin</b><br>
+<div class="title-card"><details id="about-card" open><summary>Kogi Digital Twin</summary>
 Solar and wind resource for Kogi's 21 LGAs, from NASA long-term averages.<br>
 <b style="font-size:13px">Solar</b>: kWh/m² per day, the same as peak sun hours. 1 kW of panels gives about 0.8 &times; that in kWh per day.<br>
 <b style="font-size:13px">Wind</b>: m/s at 50 m height. Kogi's ~4 m/s is too low for most turbines (they need 6+).<br>
 Switch layers at top right; click a dot for its 3-day forecast.<br>
-<a href="https://github.com/KadirHakeem/kogi-digital-twin" target="_blank">About this project</a></div>"""))
+<a href="https://github.com/KadirHakeem/kogi-digital-twin" target="_blank">About this project</a></details></div>"""))
 
-    folium.LayerControl(collapsed=False).add_to(m)
+    control = folium.LayerControl(collapsed=True)
+    control.add_to(m)
+    m.get_root().script.add_child(folium.Element(f"""
+// Runs after the page (and every map script) has loaded.
+window.addEventListener('load', function () {{
+  var map = {m.get_name()}, ctrl = {control.get_name()};
+  if (window.innerWidth > 700) {{
+    // Laptop: keep the layer list open, as before.
+    ctrl.expand();
+    map.off('click', ctrl.collapse, ctrl);
+    L.DomEvent.off(ctrl._container, 'mouseleave', ctrl.collapse, ctrl);
+  }} else {{
+    // Phone: layer list folds into the icon (tap to open), info card starts closed,
+    // and the view fits the whole state.
+    var card = document.getElementById('about-card');
+    if (card) card.removeAttribute('open');
+    map.fitBounds({bounds}, {{padding: [12, 12]}});
+  }}
+}});
+"""))
     out = OUTPUTS / "kogi_map.html"
     m.save(out)
     # Published copy for GitHub Pages (https://kadirhakeem.github.io/kogi-digital-twin/).
