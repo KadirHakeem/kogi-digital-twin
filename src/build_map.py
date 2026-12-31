@@ -108,6 +108,11 @@ def main() -> None:
     folium.LayerControl(collapsed=False).add_to(m)
     out = OUTPUTS / "kogi_map.html"
     m.save(out)
+    # Published copy for GitHub Pages (https://kadirhakeem.github.io/kogi-digital-twin/).
+    # It only contains public data and map code; no paths or keys from this computer.
+    published = OUTPUTS.parent / "docs" / "index.html"
+    published.parent.mkdir(exist_ok=True)
+    m.save(published)
     print(f"Map saved to {out} — open it in your browser.")
 
 

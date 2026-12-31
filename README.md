@@ -6,6 +6,8 @@ Kogi borders 9 states plus the FCT and sits on the Niger–Benue confluence. Thi
 
 ![Kogi map: solar resource by LGA, with LGA headquarters and the Niger–Benue confluence](docs/map.png)
 
+**[Open the live interactive map →](https://kadirhakeem.github.io/kogi-digital-twin/)** (switch between solar, wind and satellite layers; click any LGA for its 3-day forecast)
+
 ## The three layers
 
 | Layer | What it maps | Sources |
@@ -18,7 +20,7 @@ These feed a **site suitability engine** (where does each kind of project fit?) 
 
 ## Roadmap
 
-- [x] **Phase 1 — Weather + energy:** 7-day forecast and long-term solar/wind for all 21 LGAs, first interactive map
+- [x] **Phase 1 — Weather + energy:** 7-day forecast and long-term solar/wind for all 21 LGAs, first interactive map ([live](https://kadirhakeem.github.io/kogi-digital-twin/))
 - [ ] Phase 1b — Flood watch: Sentinel-1 flood extent around Lokoja (2012, 2022 floods)
 - [ ] Phase 2 — Energy siting: distance to grid and roads, solar/wind suitability scores
 - [ ] Phase 3 — Traffic and logistics counts: camera vehicle counting at Koton Karfe, Lokoja, Okene
@@ -55,6 +57,10 @@ Then open `outputs/kogi_map.html` in your browser. All data sources in Phase 1 a
 
 - LGA headquarters coordinates in `data/kogi_lgas.csv` are approximate (±a few km). They're used for point lookups; replace them with surveyed values when available.
 - NASA POWER and Open-Meteo are gridded models (~50 km and ~10 km cells), so nearby LGAs can show similar values. They're a first screen, not a site survey.
+
+## Also by the author
+
+**[IraGrid](https://play.google.com/store/apps/details?id=com.iragrid.app)** — an Android app that helps Nigerians plan their power: inverter, battery and generator-fuel calculators, a Solar Planner and heavy-rain alerts. Live on Google Play since October 2026.
 
 ## Data credits
 
