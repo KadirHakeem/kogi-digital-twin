@@ -94,10 +94,10 @@ def main() -> None:
     if boundary_file.exists():
         boundaries = json.loads(boundary_file.read_text(encoding="utf-8"))
         if energy is not None:
-            solar = add_choropleth(m, boundaries, energy, "solar_kwh_m2_day", "Solar resource",
-                                   "YlOrRd", "Solar: kWh/m² per day = peak sun hours (NASA POWER)")
-            wind = add_choropleth(m, boundaries, energy, "wind_50m_ms", "Wind at 50 m",
-                                  "PuBu", "Wind speed 50 m above ground, m/s (most turbines need 6+)")
+            solar = add_choropleth(m, boundaries, energy, "solar_kwh_m2_day", "Solar (peak sun hours)",
+                                   "YlOrRd", "Solar: peak sun hours (kWh/m²/day)")
+            wind = add_choropleth(m, boundaries, energy, "wind_50m_ms", "Wind speed (50 m above ground)",
+                                  "PuBu", "Wind speed at 50 m height (m/s)")
             add_value_labels(solar, lgas, "solar_kwh_m2_day", ".2f", "kWh")
             add_value_labels(wind, lgas, "wind_50m_ms", ".1f", "m/s")
         else:
