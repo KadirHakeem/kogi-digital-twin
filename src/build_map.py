@@ -39,7 +39,7 @@ def popup_html(row, forecast: pd.DataFrame | None) -> str:
 
 
 def add_choropleth(m, boundaries, energy, column, name, colours, legend):
-    folium.Choropleth(
+    layer = folium.Choropleth(
         geo_data=boundaries,
         data=energy,
         columns=["lga", column],
@@ -51,7 +51,23 @@ def add_choropleth(m, boundaries, energy, column, name, colours, legend):
         name=name,
         overlay=True,
         show=(column == "solar_kwh_m2_day"),
-    ).add_to(m)
+    )
+    layer.add_to(m)
+    return layer
+
+
+def add_value_labels(layer, lgas, column, fmt, unit):
+    """Always-visible 'LGA  value unit' labels that switch on and off with their layer."""
+    for row in lgas.itertuples():
+        value = getattr(row, column)
+        if pd.isna(value):
+            continue
+        folium.CircleMarker(
+            location=(row.lat, row.lon), radius=0, opacity=0, fill=False, pane="dots",
+            tooltip=folium.Tooltip(
+                f"{row.lga} <span class='lga-val'>{value:{fmt}} {unit}</span>",
+                permanent=True, direction="right", offset=(6, 0), class_name="lga-label"),
+        ).add_to(layer)
 
 
 def main() -> None:
@@ -78,27 +94,24 @@ def main() -> None:
     if boundary_file.exists():
         boundaries = json.loads(boundary_file.read_text(encoding="utf-8"))
         if energy is not None:
-            add_choropleth(m, boundaries, energy, "solar_kwh_m2_day", "Solar resource",
-                           "YlOrRd", "Solar resource (kWh/m²/day, NASA POWER)")
-            add_choropleth(m, boundaries, energy, "wind_50m_ms", "Wind at 50 m",
-                           "PuBu", "Wind speed at 50 m (m/s, NASA POWER)")
+            solar = add_choropleth(m, boundaries, energy, "solar_kwh_m2_day", "Solar resource",
+                                   "YlOrRd", "Solar: kWh/m² per day = peak sun hours (NASA POWER)")
+            wind = add_choropleth(m, boundaries, energy, "wind_50m_ms", "Wind at 50 m",
+                                  "PuBu", "Wind speed 50 m above ground, m/s (most turbines need 6+)")
+            add_value_labels(solar, lgas, "solar_kwh_m2_day", ".2f", "kWh")
+            add_value_labels(wind, lgas, "wind_50m_ms", ".1f", "m/s")
         else:
             folium.GeoJson(boundaries, name="LGA boundaries").add_to(m)
 
-    markers = folium.FeatureGroup(name="LGA names")
+    markers = folium.FeatureGroup(name="LGA headquarters (click for forecast)")
     for row in lgas.itertuples():
-        label = row.lga
-        if "solar_kwh_m2_day" in row._fields and pd.notna(row.solar_kwh_m2_day):
-            label += f" <span class='lga-val'>{row.solar_kwh_m2_day:.2f}</span>"
         folium.CircleMarker(
             location=(row.lat, row.lon),
             radius=5,
             color="#1b4332",
             fill=True,
             fill_opacity=0.9,
-            # Always-visible name (and solar value), so nobody has to hover to read the map.
-            tooltip=folium.Tooltip(label, permanent=True, direction="right",
-                                   offset=(6, 0), class_name="lga-label"),
+            tooltip=row.lga,
             pane="dots",
             popup=folium.Popup(popup_html(row, forecast), max_width=320),
         ).add_to(markers)
@@ -132,8 +145,10 @@ def main() -> None:
 </style>"""))
     m.get_root().html.add_child(folium.Element("""
 <div class="title-card"><b>Kogi Digital Twin</b><br>
-Solar and wind resource for Kogi's 21 LGAs. Numbers beside each name are solar kWh/m²/day.
-Click a dot for its 3-day forecast; switch layers at top right.<br>
+Solar and wind resource for Kogi's 21 LGAs, from NASA long-term averages.<br>
+<b style="font-size:13px">Solar</b>: kWh/m² per day, the same as peak sun hours. 1 kW of panels gives about 0.8 &times; that in kWh per day.<br>
+<b style="font-size:13px">Wind</b>: m/s at 50 m height. Kogi's ~4 m/s is too low for most turbines (they need 6+).<br>
+Switch layers at top right; click a dot for its 3-day forecast.<br>
 <a href="https://github.com/KadirHakeem/kogi-digital-twin" target="_blank">About this project</a></div>"""))
 
     folium.LayerControl(collapsed=False).add_to(m)
