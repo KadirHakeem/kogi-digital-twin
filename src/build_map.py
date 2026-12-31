@@ -85,15 +85,20 @@ def main() -> None:
         else:
             folium.GeoJson(boundaries, name="LGA boundaries").add_to(m)
 
-    markers = folium.FeatureGroup(name="LGA headquarters")
+    markers = folium.FeatureGroup(name="LGA names")
     for row in lgas.itertuples():
+        label = row.lga
+        if "solar_kwh_m2_day" in row._fields and pd.notna(row.solar_kwh_m2_day):
+            label += f" <span class='lga-val'>{row.solar_kwh_m2_day:.2f}</span>"
         folium.CircleMarker(
             location=(row.lat, row.lon),
-            radius=6,
+            radius=5,
             color="#1b4332",
             fill=True,
             fill_opacity=0.9,
-            tooltip=row.lga,
+            # Always-visible name (and solar value), so nobody has to hover to read the map.
+            tooltip=folium.Tooltip(label, permanent=True, direction="right",
+                                   offset=(6, 0), class_name="lga-label"),
             pane="dots",
             popup=folium.Popup(popup_html(row, forecast), max_width=320),
         ).add_to(markers)
@@ -104,6 +109,32 @@ def main() -> None:
         tooltip="Niger–Benue confluence, Lokoja",
         icon=folium.Icon(color="blue", icon="tint", prefix="fa"),
     ).add_to(m)
+
+    # Fit the view to Kogi, style the labels, and add a title card.
+    if boundary_file.exists():
+        lats = [p[1] for f in boundaries["features"] for poly in
+                (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon"
+                 else [f["geometry"]["coordinates"]]) for p in poly[0]]
+        lons = [p[0] for f in boundaries["features"] for poly in
+                (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon"
+                 else [f["geometry"]["coordinates"]]) for p in poly[0]]
+        m.fit_bounds([[min(lats), min(lons)], [max(lats), max(lons)]])
+    m.get_root().header.add_child(folium.Element("""
+<style>
+.lga-label { background: rgba(255,255,255,0.88); border: 0; box-shadow: 0 1px 2px rgba(0,0,0,.25);
+             font: 600 11px/1.2 system-ui, sans-serif; color: #1b1b1b; padding: 1px 5px; }
+.lga-label:before { display: none; }
+.lga-val { font-weight: 400; color: #8a3b12; }
+.title-card { position: fixed; bottom: 22px; left: 12px; z-index: 1000; max-width: 300px;
+              background: rgba(255,255,255,0.94); padding: 10px 12px; border-radius: 6px;
+              box-shadow: 0 1px 4px rgba(0,0,0,.3); font: 13px/1.35 system-ui, sans-serif; }
+.title-card b { font-size: 15px; }
+</style>"""))
+    m.get_root().html.add_child(folium.Element("""
+<div class="title-card"><b>Kogi Digital Twin</b><br>
+Solar and wind resource for Kogi's 21 LGAs. Numbers beside each name are solar kWh/m²/day.
+Click a dot for its 3-day forecast; switch layers at top right.<br>
+<a href="https://github.com/KadirHakeem/kogi-digital-twin" target="_blank">About this project</a></div>"""))
 
     folium.LayerControl(collapsed=False).add_to(m)
     out = OUTPUTS / "kogi_map.html"
